@@ -44,6 +44,16 @@ KURUMSAL_STIL_SABLONU = r"""
 \makeatother
 \titleformat{\section}{\normalfont\Large\bfseries\color{ttblue}\nobreak}{\thesection}{1em}{}[{\color{lightgray}\titlerule[0.5pt]}]
 \titleformat{\subsection}{\normalfont\large\bfseries\color{darkgray}\nobreak}{\thesubsection}{1em}{}
+% Sayfada birkaç satırlık yer kalmışsa başlık yeni sayfaya geçer. Aksi halde başlığın ardından gelen tablo sığmayınca
+% longtable başlığın \nobreak'ini yok sayıp sayfayı kırar ve başlık sayfa sonunda tek başına kalır.
+% titlesec, \<bölüm>break tanımlıysa varsayılan kırılma cezası yerine onu kullanır.
+\makeatletter
+\newcommand{\baslikicinyerayir}{\par\penalty-300\begingroup\dimen@6\baselineskip\dimen@ii\pagegoal
+  \advance\dimen@ii-\pagetotal\ifdim\dimen@>\dimen@ii\ifdim\dimen@ii>\z@\vfil\fi\break\fi\endgroup}
+\makeatother
+\newcommand{\sectionbreak}{\baslikicinyerayir}
+\newcommand{\subsectionbreak}{\baslikicinyerayir}
+\newcommand{\subsubsectionbreak}{\baslikicinyerayir}
 \let\oldrule\rule
 \renewcommand{\rule}[2]{\ifdim#1=0.5\linewidth\textcolor{lightgray}{\oldrule{\linewidth}{0.5pt}}\else\oldrule{#1}{#2}\fi}
 \usepackage{geometry}
@@ -73,6 +83,12 @@ KURUMSAL_STIL_SABLONU = r"""
 \renewcommand{\_}{\textunderscore\allowbreak}
 \renewcommand{\/}{/\allowbreak}
 \AtBeginEnvironment{longtable}{\footnotesize \RaggedRight}
+% longtable başlarken \@colroom'u tam sayfaya (\@colht) eşitler, sayfanın üstüne yerleşmiş bir şemayı hesaba katmaz;
+% \vsize ise doğru kalır. Aynı sayfadaki sonraki şemada LaTeX \vsize'ı bu yanlış \@colroom'dan kurar ve metin, üstteki
+% şemanın yüksekliği kadar sayfanın altından taşar (içerik kaybolur). Tablo bitince ikisi yeniden eşitlenir.
+\makeatletter
+\AfterEndEnvironment{longtable}{\global\@colroom\vsize}
+\makeatother
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}
 \renewcommand{\textfraction}{0.1}

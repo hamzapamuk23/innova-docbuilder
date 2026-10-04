@@ -57,6 +57,16 @@ def _turkish_date():
     return f"{now.day} {aylar[now.month]} {now.year}"
 
 
+def _turkish_title(base_name):
+    """Dosya adından kapak başlığı üretir.
+
+    str.title() Türkçe kuralı bilmez ('innova' -> 'Innova') ve kelimenin geri kalanını küçültür
+    ('API' -> 'Api'). Burada yalnızca her kelimenin ilk harfi Türkçe kurala göre büyütülür."""
+    upper = {"i": "İ", "ı": "I"}
+    words = base_name.replace("-", " ").replace("_", " ").split()
+    return " ".join(upper.get(w[0], w[0].upper()) + w[1:] for w in words)
+
+
 def _pandoc_version(pandoc):
     try:
         out = subprocess.run([pandoc, "--version"], capture_output=True, text=True,
@@ -267,7 +277,7 @@ def compile_pdf(app, md_path):
                 raise Exception("Node.js (npx) sistemde bulunamadı! Lütfen 'Sistem Kontrol' menüsünden kurun.")
 
             # Çizim hata verse de geçici dosyalar kullanıcının klasöründe kalmasın
-            temp_files.extend([mmd_path, png_path])
+            temp_files.extend([mmd_path, png_path, puppeteer_config_path])
 
             # npx ile işletim sisteminden bağımsız anlık (on-the-fly) çalıştırma
             # DİKKAT: mmdc komutu açıkça belirtilmelidir, aksi takdirde npx '-p' parametresini kendine ait (--package) zanneder.
@@ -313,7 +323,7 @@ def compile_pdf(app, md_path):
         temp_files.append(temp_md_path)
 
         # 6. Başlık ve Tarih Üretimi
-        clean_title = base_name.replace("-", " ").replace("_", " ").title()
+        clean_title = _turkish_title(base_name)
         current_date = _turkish_date()
 
         # 7. Pandoc Derlemesi
