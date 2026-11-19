@@ -119,9 +119,38 @@ KURUMSAL_STIL_SABLONU = r"""
 <<extra_latex>>
 """
 
-# Filigran açıksa şablondaki <<watermark>> yerine konur
+# Filigran açıksa şablondaki <<watermark>> yerine konur.
+# Filigran sayfaya metin olarak basılmaz. Metin yalnızca bir PDF yumuşak maskesinin (luminosity SMask) içine yazılır;
+# sayfaya bu maskeyle boyanmış bir dikdörtgen konur. Metin olarak basılınca 45° dönük dev harflerin seçim kutuları
+# sayfanın çoğunu kaplıyor ve sayfa içeriğinde ilk sırada yer aldıkları için, ör. bir kod satırını seçmeye çalışınca
+# seçim filigrandan başlayıp sayfanın en üstünden itibaren her şeyi kapsıyordu.
+# Maske ve dikdörtgen ilk sayfada birer Form XObject olarak bir kez kurulur (xdvipdfmx bxobj/exobj), sonraki sayfalarda
+# yalnızca çağrılır. Maskenin ExtGState'i sayfaya değil dikdörtgen XObject'inin kendi kaynaklarına yazılır; böylece her
+# sayfada geçerlidir ve pgf/tcolorbox'ın sayfa ExtGState'leriyle çakışmaz. Dikdörtgen renk vermez: draftwatermark'ın
+# \color ile kurduğu dolgu rengini (SetWatermarkColor) devralır.
 FILIGRAN_SABLONU = r"""\usepackage{draftwatermark}
-\SetWatermarkText{\textsf{<<watermark_text>>}}
+\makeatletter
+\newif\iffiligran@hazir
+\newcommand\filigran@bp[1]{\strip@pt\dimexpr 0.99626\dimexpr#1\relax\relax}
+\newcommand\filigran{%
+  \sbox\@tempboxa{\textsf{<<watermark_text>>}}%
+  \iffiligran@hazir\else
+    \global\filigran@hazirtrue
+    \special{pdf:bxobj @filigranmaske width \the\wd\@tempboxa\space height \the\ht\@tempboxa\space depth \the\dp\@tempboxa}%
+    % Kutu \sbox ile kurulduğu için içinde draftwatermark'ın rengi gömülü; maske metni beyaz (tam opak) yeniden dizilir
+    \rlap{\color{white}\textsf{<<watermark_text>>}}%
+    \special{pdf:exobj << /Group << /S /Transparency /CS /DeviceGray >> >>}%
+    \special{pdf:bxobj @filigran width \the\wd\@tempboxa\space height \the\ht\@tempboxa\space depth \the\dp\@tempboxa}%
+    \special{pdf:put @resources << /ExtGState << /FiligranGS << /SMask << /S /Luminosity /G @filigranmaske >> >> >> >>}%
+    \special{pdf:content /FiligranGS gs 0 -\filigran@bp{\dp\@tempboxa} \filigran@bp{\wd\@tempboxa}
+      \filigran@bp{\ht\@tempboxa+\dp\@tempboxa} re f}%
+    \special{pdf:exobj}%
+  \fi
+  \special{pdf:uxobj @filigran}%
+  \hbox to \wd\@tempboxa{\vrule width 0pt height \ht\@tempboxa depth \dp\@tempboxa\hfil}%
+}
+\makeatother
+\SetWatermarkText{\filigran}
 \SetWatermarkScale{0.7}
 \SetWatermarkColor[gray]{0.94}
 \SetWatermarkAngle{45}"""
