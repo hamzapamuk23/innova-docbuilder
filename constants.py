@@ -9,7 +9,28 @@ KURUMSAL_STIL_SABLONU = r"""
 \IfFontExistsTF{Arial}{\setmainfont{Arial}}{}
 % Menlo varsayılan olarak AAT (CoreText) ile açılır; fontta olmayan bir karakter AAT'de 0xFFFF
 % glif numarası üretir ve xdvipdfmx "last_cid < 0xFFFFu" hatasıyla çöker. OpenType'ta atlanıp uyarı verilir.
-\IfFontExistsTF{Consolas}{\setmonofont{Consolas}}{\IfFontExistsTF{Menlo}{\setmonofont{Menlo}[Renderer=OpenType]}{}}
+% HyphenChar=None: satır içi koddaki tanımlayıcılar (ör. sagaTimeoutBinding) satır sonunda tireyle bölünmesin;
+% bölünen ad PDF'ten kopyalanınca yanlış olur. Uzun adlar yine \_ ve ZWSP noktalarından tiresiz kırılır.
+\IfFontExistsTF{Consolas}{\setmonofont{Consolas}[HyphenChar=None]}{\IfFontExistsTF{Menlo}{\setmonofont{Menlo}[Renderer=OpenType, HyphenChar=None]}{}}
+% Tire kapanınca satır içi kodun tek kırılma noktası boşluklar kalır ve uzun adlar sağ kenardan taşar. Bu yüzden
+% yalnızca \texttt içinde (kod blokları fvextra ile ayrıca kırılır) küçük harften büyük harfe geçişte
+% (sagaTimeout|Binding) ve . - / = karakterlerinden sonra tiresiz kırılmaya izin verilir.
+\makeatletter
+\newXeTeXintercharclass\kod@buyuk
+\newXeTeXintercharclass\kod@ayirici
+\@tempcnta=`A
+\loop\XeTeXcharclass\@tempcnta=\kod@buyuk\ifnum\@tempcnta<`Z\advance\@tempcnta\@ne\repeat
+\XeTeXcharclass`.=\kod@ayirici \XeTeXcharclass`-=\kod@ayirici
+\XeTeXcharclass`/=\kod@ayirici \XeTeXcharclass`==\kod@ayirici
+% @ ile ardından gelen ad (@EnableSaga) ayrılmasın: @ kendi sınıfında, geçiş kuralı yok
+\newXeTeXintercharclass\kod@onek
+\XeTeXcharclass`@=\kod@onek
+\XeTeXinterchartoks 0 \kod@buyuk = {\penalty100\relax}
+\XeTeXinterchartoks \kod@ayirici 0 = {\penalty100\relax}
+\XeTeXinterchartoks \kod@ayirici \kod@buyuk = {\penalty100\relax}
+\NewCommandCopy\kod@texttt\texttt
+\DeclareRobustCommand{\texttt}[1]{{\XeTeXinterchartokenstate=\@ne\kod@texttt{#1}}}
+\makeatother
 \IfFontExistsTF{Segoe UI Symbol}{\newfontfamily\sembolfont{Segoe UI Symbol}}{%
   \IfFontExistsTF{Menlo}{\newfontfamily\sembolfont{Menlo}[Renderer=OpenType]}{\let\sembolfont\relax}}
 % AI kurallarının izin verdiği emojiler Arial/Menlo'da yok (boş kutu basılır); sembol fontundaki
